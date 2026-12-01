@@ -12,27 +12,14 @@
   const CACHE_DUREE = 6 * 60 * 60 * 1000;
   const RECETTES_PAR_PAGE = 5;
 
-  const categories = {
-    "🥕 Légumes": [
-      "Carottes","Courgettes","Champignons","Pommes de terre","Épinards",
-      "Brocoli","Tomates","Poivrons","Oignons","Aubergines",
-      "Butternut","Potimarron","Chou-fleur"
-    ],
-    "🥩 Viandes et poissons": [
-      "Poulet","Bœuf","Jambon","Saumon","Cabillaud","Dinde"
-    ],
-    "🥛 Produits frais": [
-      "Œufs","Lait","Crème fraîche","Beurre","Fromage",
-      "Mozzarella","Feta","Parmesan","Chèvre"
-    ],
-    "🥫 Épicerie": [
-      "Farine","Riz","Pâtes","Lentilles corail","Chocolat",
-      "Noisettes","Amandes","Pistache"
-    ],
-    "🍎 Fruits": [
-      "Pommes","Bananes","Citrons","Figues","Abricots","Ananas"
-    ]
-  };
+  // Les ingrédients proposés sont désormais construits depuis les recettes du catalogue.
+  const familles = [
+    ["🥕 Légumes", /carotte|courgette|champignon|pomme de terre|epinard|brocoli|tomate|poivron|oignon|aubergine|butternut|potimarron|chou|ail|persil|poireau|haricot|courge|endive|salade|concombre|navet|radis|celeri|fenouil|artichaut|asperge|betterave|courgette/i],
+    ["🥩 Viandes et poissons", /poulet|boeuf|porc|veau|agneau|jambon|saumon|cabillaud|thon|crevette|dinde|canard|lardon|saucisse|poisson|moule|merlu|colin|chorizo|bacon/i],
+    ["🥛 Produits frais", /oeuf|lait|creme|beurre|fromage|yaourt|yogourt|mozzarella|feta|parmesan|chevre|ricotta|mascarpone|emmental|comte|gruyere|skyr/i],
+    ["🥫 Épicerie", /farine|riz|pate|lentille|chocolat|noisette|amande|pistache|sucre|levure|huile|vinaigre|miel|cannelle|vanille|curry|sel|poivre|semoule|quinoa|couscous|biscuit|cacao|noix|amidon|maizena|pain|chapelure|tomate sechee/i],
+    ["🍎 Fruits", /pomme|banane|citron|figue|abricot|ananas|poire|fraise|framboise|myrtille|orange|mandarine|kiwi|mangue|peche|prune|quetsche|raisin|cerise|fruit|datte|rhubarbe/i]
+  ];
 
   const variantes = {
     "tomates": ["tomate","tomates cerises","tomate cerise","tomates cocktail","tomates grappes","tomates concassees","tomates pelees"],
@@ -107,52 +94,80 @@
     );
   }
 
-  // Création des catégories déroulantes (présentation d'origine conservée).
-  Object.entries(categories).forEach(([nom, aliments]) => {
-    const bloc = document.createElement("div");
-    bloc.className = "jm-cat";
+  function extraireNomIngredient(ligne) {
+    let nom = String(ligne || "")
+      .replace(/[\\u{1F300}-\\u{1FAFF}\\u{2600}-\\u{27BF}]/gu, " ")
+      .replace(/\\([^)]*\\)/g, " ")
+      .replace(/^\\s*(?:[-•*]+\\s*)?\\d+(?:[.,/]\\d+)?\\s*(?:g|kg|mg|ml|cl|l|dl|c\\.?\\s*à\\.?\\s*s(?:oupe)?|c\\.?\\s*à\\.?\\s*c(?:afé)?|cuillères? à soupe|cuillères? à café|sachets?|pincées?|tranches?|gousses?)?\\s*/i, "")
+      .replace(/\\s*[:;,].*$/, "")
+      .replace(/\\s+(?:pour|afin de|selon goût|facultatif|optionnel).*$/i, "")
+      .replace(/^\\s*(?:de|du|des|d['’]|la|le|les|l['’])\\s*/i, "")
+      .replace(/\\s+/g, " ")
+      .trim();
+    if (!nom || nom.length < 2 || nom.length > 48) return "";
+    if (/^(eau|sel|poivre|facultatif|optionnel)$/i.test(nom)) return nom;
+    return nom.charAt(0).toLocaleUpperCase("fr") + nom.slice(1);
+  }
 
-    const titre = document.createElement("h3");
-    titre.textContent = nom;
-    titre.setAttribute("role", "button");
-    titre.setAttribute("tabindex", "0");
-    titre.setAttribute("aria-expanded", "false");
+  function construireCategories(listeRecettes) {
+    const groupes = new Map(familles.map(([nom]) => [nom, new Map()]));
+    const autres = new Map();
 
-    function basculer() {
-      bloc.classList.toggle("ouverte");
-      titre.setAttribute("aria-expanded", String(bloc.classList.contains("ouverte")));
-    }
-
-    titre.addEventListener("click", basculer);
-    titre.addEventListener("keydown", e => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        basculer();
-      }
-    });
-
-    const liste = document.createElement("div");
-    liste.className = "jm-aliments";
-
-    aliments.forEach(aliment => {
-      const label = document.createElement("label");
-      const input = document.createElement("input");
-      input.type = "checkbox";
-      input.value = aliment;
-
-      input.addEventListener("change", () => {
-        if (input.checked) selection.add(aliment);
-        else selection.delete(aliment);
-        actualiserSelection();
+    listeRecettes.forEach(recette => {
+      (recette.ingredients || []).forEach(ligne => {
+        const nom = extraireNomIngredient(ligne);
+        if (!nom) return;
+        const cle = normaliser(nom);
+        if (!cle || cle.length < 2) return;
+        const famille = familles.find(([, motif]) => motif.test(cle));
+        const cible = famille ? groupes.get(famille[0]) : autres;
+        if (!cible.has(cle)) cible.set(cle, nom);
       });
-
-      label.append(input, document.createTextNode(" " + aliment));
-      liste.appendChild(label);
     });
 
-    bloc.append(titre, liste);
-    zone.appendChild(bloc);
-  });
+    zone.replaceChildren();
+    const donnees = familles.map(([nom]) => [nom, [...groupes.get(nom).values()]]);
+    if (autres.size) donnees.push(["🧂 Autres ingrédients", [...autres.values()]]);
+    donnees.forEach(([nom, aliments]) => {
+      if (!aliments.length) return;
+      const bloc = document.createElement("div");
+      bloc.className = "jm-cat";
+      const titre = document.createElement("h3");
+      titre.textContent = nom;
+      titre.setAttribute("role", "button");
+      titre.setAttribute("tabindex", "0");
+      titre.setAttribute("aria-expanded", "false");
+      function basculer() {
+        bloc.classList.toggle("ouverte");
+        titre.setAttribute("aria-expanded", String(bloc.classList.contains("ouverte")));
+      }
+      titre.addEventListener("click", basculer);
+      titre.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          basculer();
+        }
+      });
+      const liste = document.createElement("div");
+      liste.className = "jm-aliments";
+      aliments.sort((x, y) => x.localeCompare(y, "fr")).forEach(aliment => {
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.value = aliment;
+        input.checked = selection.has(aliment);
+        input.addEventListener("change", () => {
+          if (input.checked) selection.add(aliment);
+          else selection.delete(aliment);
+          actualiserSelection();
+        });
+        label.append(input, document.createTextNode(" " + aliment));
+        liste.appendChild(label);
+      });
+      bloc.append(titre, liste);
+      zone.appendChild(bloc);
+    });
+  }
 
   function actualiserSelection() {
     selectionZone.textContent = selection.size
@@ -298,6 +313,7 @@
         const cache = JSON.parse(localStorage.getItem(CACHE) || "null");
         if (cache && cache.date && validerCatalogue(cache.recettes)) {
           recettes = cache.recettes;
+          construireCategories(recettes);
           if (Date.now() - cache.date < CACHE_DUREE) {
             statut.textContent = "❤️ " + recettes.length + " recettes disponibles";
             return;
@@ -315,6 +331,7 @@
       if (!validerCatalogue(donnees)) throw new Error("Le catalogue reçu est incomplet.");
 
       recettes = donnees;
+      construireCategories(recettes);
       try {
         localStorage.setItem(CACHE, JSON.stringify({ date: Date.now(), recettes }));
       } catch (e) {}
