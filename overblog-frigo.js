@@ -296,11 +296,12 @@
     if (!force) {
       try {
         const cache = JSON.parse(localStorage.getItem(CACHE) || "null");
-        if (cache && cache.date && Date.now() - cache.date < CACHE_DUREE &&
-            validerCatalogue(cache.recettes)) {
+        if (cache && cache.date && validerCatalogue(cache.recettes)) {
           recettes = cache.recettes;
-          statut.textContent = "❤️ " + recettes.length + " recettes disponibles";
-          return;
+          if (Date.now() - cache.date < CACHE_DUREE) {
+            statut.textContent = "❤️ " + recettes.length + " recettes disponibles";
+            return;
+          }
         }
       } catch (e) {
         // Cache absent ou illisible : on récupère le catalogue en ligne.
