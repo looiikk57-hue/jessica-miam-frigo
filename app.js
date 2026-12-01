@@ -41,10 +41,10 @@ let recipes = [], catalogue = [], selected = new Set();
 const $ = id => document.getElementById(id);
 function renderIngredients() {
   const query = norm($("ingredient-search").value);
-  const filtered = catalogue.filter(x => !query || norm(x).includes(query));
+  const filtered = query ? catalogue.filter(x => norm(x).includes(query)) : [];
   const groups = new Map();
   filtered.forEach(x => { const c=categoryFor(x); if(!groups.has(c))groups.set(c,[]); groups.get(c).push(x); });
-  $("ingredient-groups").innerHTML = groups.size ? [...groups].map(([cat,items]) =>
+  $("ingredient-groups").innerHTML = !query ? `<p class="muted">Tape le nom d’un ingrédient pour le rechercher et le sélectionner.</p>` : groups.size ? [...groups].map(([cat,items]) =>
     `<section class="group"><h3>${cat}</h3><div class="ingredient-list">${items.map(x =>
       `<label class="ingredient"><input type="checkbox" data-ingredient="${encodeURIComponent(x)}" ${selected.has(norm(x))?"checked":""}><span>${x}</span></label>`
     ).join("")}</div></section>`).join("") : `<p class="muted">Aucun ingrédient trouvé.</p>`;
@@ -66,24 +66,20 @@ function renderStats() {
   $("ingredient-count").textContent = `${selected.size} ingrédient${selected.size>1?"s":""} coché${selected.size>1?"s":""}`;
 }
 function renderRecipes() {
-  const mode=$("match-mode").value;
   let ranked=recipes.map(recipe=>({recipe,score:recipeScore(recipe)}));
-  if(selected.size) ranked.sort((a,b)=>b.score.percent-a.score.percent || a.score.missing-b.score.missing);
-  if(mode==="best" && selected.size) ranked=ranked.filter(x=>x.score.matched>0).slice(0,60);
-  if(mode==="exact" && selected.size) ranked=ranked.filter(x=>x.score.missing===0);
-  if(!selected.size && mode!=="all") ranked=[];
+  if(selected.size) ranked=ranked.filter(x=>x.score.matched>0).sort((a,b)=>b.score.percent-a.score.percent || b.score.matched-a.score.matched || a.score.missing-b.score.missing).slice(0,5);
+  else ranked=[];
   $("results-summary").textContent = !selected.size
-    ? `${recipes.length} recettes disponibles. Coche les ingrédients que tu as pour les classer selon ce qui correspond à ton frigo.`
-    : `${ranked.length} recette${ranked.length>1?"s":""} affichée${ranked.length>1?"s":""} pour ${selected.size} ingrédient${selected.size>1?"s":""} coché${selected.size>1?"s":""}.`;
+    ? `Recherche et sélectionne tes ingrédients : les 5 recettes les plus adaptées apparaîtront ici.`
+    : `${ranked.length} meilleure${ranked.length>1?"s":""} correspondance${ranked.length>1?"s":""} parmi les recettes pour ${selected.size} ingrédient${selected.size>1?"s":""} sélectionné${selected.size>1?"s":""}.`;
   $("recipe-results").innerHTML = ranked.length ? ranked.map(({recipe:r,score:s}) => {
     const missing = (r.ingredients||[]).filter(line=>![...selected].some(k=>ingredientMatches(line,k))).slice(0,4);
     const missingText = s.missing===0 ? "Tous les ingrédients semblent correspondre." :
       `<strong>À vérifier / prévoir :</strong> ${missing.join(", ")}${s.missing>4?"…":""}`;
     return `<article class="recipe-card"><h3>${r.titre}</h3><div class="recipe-meta">${s.matched} ingrédient(s) correspondant(s) · ${s.percent}% des lignes détectées</div><div class="bar"><span style="width:${s.percent}%"></span></div><p class="missing">${missingText}</p><a class="recipe-link" href="${r.url}" target="_blank" rel="noopener noreferrer">Voir la recette ↗</a></article>`;
-  }).join("") : `<div class="empty">${selected.size ? "Aucune recette ne correspond au filtre choisi. Essaie « Toutes les recettes » ou coche d’autres ingrédients." : "Coche des ingrédients dans la colonne de gauche pour découvrir les recettes."}</div>`;
+  }).join("") : `<div class="empty">${selected.size ? "Aucune recette ne correspond au filtre choisi. Coche d’autres ingrédients ou essaie une autre recherche." : "Coche des ingrédients dans la colonne de gauche pour découvrir les recettes."}</div>`;
 }
 $("ingredient-search").addEventListener("input",renderIngredients);
-$("match-mode").addEventListener("change",renderRecipes);
 $("clear-all").addEventListener("click",()=>{selected.clear();renderIngredients();renderStats();renderRecipes();});
 fetch("recettes.json").then(r=>{if(!r.ok)throw new Error("Impossible de charger recettes.json");return r.json();}).then(data=>{
   recipes=data; catalogue=makeCatalogue(recipes); renderIngredients(); renderStats(); renderRecipes();
