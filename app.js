@@ -52,6 +52,7 @@ function renderIngredients() {
     const name = decodeURIComponent(e.target.dataset.ingredient), key=norm(name);
     e.target.checked ? selected.add(key) : selected.delete(key);
     renderStats(); renderRecipes();
+    if (selected.size) $("step-recipes").open = true;
   }));
 }
 function recipeScore(recipe) {
