@@ -6,7 +6,6 @@ import re
 import sys
 import time
 import xml.etree.ElementTree as ET
-from pathlib import urlparse
 
 import requests
 from bs4 import BeautifulSoup
