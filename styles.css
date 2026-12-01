@@ -59,8 +59,12 @@ body{background:linear-gradient(180deg,#fbf3ee 0,#fffaf6 340px,#fbf8f4 100%)}
   border-bottom:1px solid #efdfd5;
 }
 .hero:after{
-  content:"";position:absolute;width:230px;height:230px;border:1px solid #ffffff80;
-  border-radius:50%;right:-65px;bottom:-155px;pointer-events:none;
+  content:"";position:absolute;width:148px;height:148px;
+  right:34px;top:50%;bottom:auto;transform:translateY(-50%);
+  border:1px solid #ffffffcc;border-radius:50%;
+  background:#fffaf6 url("https://i.imghos.co/mPMZeEQt.png") center/contain no-repeat;
+  box-shadow:0 8px 24px #76533a18;
+  pointer-events:none;
 }
 .hero-inner{position:relative;z-index:1}
 .hero .eyebrow{color:#a45c43}
@@ -116,4 +120,9 @@ footer{color:#96867b}
   .layout{margin-top:14px}
   .step-card{border-radius:16px}
   .step-toggle strong{font-size:21px}
+}
+
+@media(max-width:700px){
+  .hero:after{width:88px;height:88px;right:16px;top:22px;bottom:auto;transform:none}
+  .hero-inner{padding-right:84px}
 }
