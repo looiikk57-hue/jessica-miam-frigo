@@ -40,3 +40,80 @@ footer{max-width:1180px;margin:0 auto;padding:0 24px 30px;display:flex;justify-c
 .results{min-height:0}
 .results .step-content{min-width:0}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.pantry{position:static}.ingredient-groups{max-height:280px}}
+
+/* Identité visuelle Jessica Miam : pêche, crème et sauge */
+:root{
+  --ink:#382b26;
+  --muted:#817169;
+  --paper:#fffdfa;
+  --cream:#fbefe8;
+  --peach:#e8a58b;
+  --peach-dark:#a95e43;
+  --line:#eeded4;
+  --green:#78866a;
+}
+body{background:linear-gradient(180deg,#fbf3ee 0,#fffaf6 340px,#fbf8f4 100%)}
+.hero{
+  position:relative;overflow:hidden;
+  background:radial-gradient(circle at 88% 18%,#fffaf5 0 7%,transparent 7.2%),linear-gradient(125deg,#f3dfd4 0%,#faeee7 54%,#e9eee4 100%);
+  border-bottom:1px solid #efdfd5;
+}
+.hero:after{
+  content:"";position:absolute;width:230px;height:230px;border:1px solid #ffffff80;
+  border-radius:50%;right:-65px;bottom:-155px;pointer-events:none;
+}
+.hero-inner{position:relative;z-index:1}
+.hero .eyebrow{color:#a45c43}
+h1 em{color:#a45c43}
+.layout{gap:20px;margin-top:24px}
+.step-card{
+  background:linear-gradient(145deg,#fffefa,#fff8f2);
+  border:1px solid #eadbd1;border-radius:20px;
+  box-shadow:0 10px 28px #704a3210, inset 0 1px #fff;
+}
+.pantry{
+  position:relative;overflow:hidden;
+  border-top:5px solid #d99a7e;
+  background:linear-gradient(145deg,#fffaf5,#f8eee7);
+}
+.pantry:before{
+  content:"";position:absolute;right:13px;top:82px;width:5px;height:72px;
+  border-radius:8px;background:linear-gradient(90deg,#d9c4b8,#fff8f2,#d9c4b8);
+  box-shadow:0 1px 3px #8c665022;pointer-events:none;
+}
+.step-toggle{padding:3px 1px}
+.step-toggle strong{font-size:24px;color:#46332c}
+.step-toggle .eyebrow{letter-spacing:.18em}
+.step-chevron{
+  display:grid;place-items:center;width:34px;height:34px;border-radius:50%;
+  background:#f7e7de;color:#a45c43;font-size:21px;
+}
+.step-card[open] .step-chevron{background:#e8eee2;color:#647653}
+.step-content{border-color:#edddd3}
+.search{
+  background:#fffefa;border-color:#e9d8cd;
+  box-shadow:inset 0 1px 2px #76533a08;
+}
+.search:focus{border-color:#d99475;box-shadow:0 0 0 3px #e9b49c35}
+.ingredient{padding:5px 6px;border-radius:8px}
+.ingredient:hover{background:#f8eae2}
+.ingredient input{accent-color:#a96549}
+.recipe-card{
+  border-color:#eaded4;background:linear-gradient(150deg,#fffefa,#fff9f4);
+  box-shadow:0 5px 16px #68472d0b;transition:transform .18s,box-shadow .18s;
+}
+.recipe-card:hover{transform:translateY(-2px);box-shadow:0 9px 22px #68472d16}
+.recipe-card h3{color:#49352c}
+.bar{background:#eee9df}
+.bar span{background:linear-gradient(90deg,#8c9a7a,#647c5b)}
+.recipe-link{background:#f5e4db;color:#98553d}
+.recipe-link:hover{background:#efd5c8}
+.text-button{color:#9e5a40}
+.results-summary{background:#f7eee8;border-radius:10px;padding:11px 13px;line-height:1.5}
+footer{color:#96867b}
+@media(max-width:560px){
+  .hero{padding:34px 18px}
+  .layout{margin-top:14px}
+  .step-card{border-radius:16px}
+  .step-toggle strong{font-size:21px}
+}
