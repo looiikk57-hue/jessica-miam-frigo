@@ -68,10 +68,10 @@ function renderStats() {
 }
 function renderRecipes() {
   let ranked=recipes.map(recipe=>({recipe,score:recipeScore(recipe)}));
-  if(selected.size) ranked=ranked.filter(x=>x.score.matched>0).sort((a,b)=>b.score.percent-a.score.percent || b.score.matched-a.score.matched || a.score.missing-b.score.missing).slice(0,5);
+  if(selected.size) ranked=ranked.filter(x=>x.score.matched>0).sort((a,b)=>b.score.percent-a.score.percent || b.score.matched-a.score.matched || a.score.missing-b.score.missing).slice(0,8);
   else ranked=[];
   $("results-summary").textContent = !selected.size
-    ? `Recherche et sélectionne tes ingrédients : les 5 recettes les plus adaptées apparaîtront ici.`
+    ? `Recherche et sélectionne tes ingrédients : les 8 recettes les plus adaptées apparaîtront ici.`
     : `${ranked.length} meilleure${ranked.length>1?"s":""} correspondance${ranked.length>1?"s":""} parmi les recettes pour ${selected.size} ingrédient${selected.size>1?"s":""} sélectionné${selected.size>1?"s":""}.`;
   $("recipe-results").innerHTML = ranked.length ? ranked.map(({recipe:r,score:s}) => {
     const missing = (r.ingredients||[]).filter(line=>![...selected].some(k=>ingredientMatches(line,k))).slice(0,4);
