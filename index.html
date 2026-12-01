@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8eee8">
+  <title>Jessica Miam — Mon frigo</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow">JESSICA MIAM · CUISINER SANS GASPILLER</p>
+      <h1>Qu’est-ce qu’on cuisine<br><em>avec le frigo ?</em></h1>
+      <p class="intro">Coche les ingrédients que tu as. Je retrouve les recettes du blog qui peuvent te régaler.</p>
+      <div class="stats"><span id="recipe-count">Chargement…</span><span>·</span><span id="ingredient-count">0 ingrédient coché</span></div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel pantry">
+      <div class="section-head">
+        <div><p class="eyebrow">ÉTAPE 1</p><h2>Dans mon frigo</h2></div>
+        <button id="clear-all" class="text-button" type="button">Tout décocher</button>
+      </div>
+      <label class="search-label" for="ingredient-search">Rechercher un ingrédient</label>
+      <input id="ingredient-search" class="search" type="search" placeholder="Ex. : œufs, tomates, fromage…">
+      <div id="ingredient-groups" class="ingredient-groups">
+        <p class="muted">Préparation de la liste…</p>
+      </div>
+      <p class="hint">Astuce : la liste est construite à partir des ingrédients présents dans l’index de recettes.</p>
+    </section>
+
+    <section class="results">
+      <div class="section-head results-head">
+        <div><p class="eyebrow">ÉTAPE 2</p><h2>Mes idées recettes</h2></div>
+        <label class="sort-wrap" for="match-mode">Afficher
+          <select id="match-mode">
+            <option value="all">Toutes les recettes</option>
+            <option value="best">Celles qui correspondent le mieux</option>
+            <option value="exact">Sans ingrédient manquant détecté</option>
+          </select>
+        </label>
+      </div>
+      <div id="results-summary" class="results-summary">Coche quelques ingrédients pour commencer.</div>
+      <div id="recipe-results" class="recipe-grid"></div>
+    </section>
+  </main>
+
+  <footer><span>Jessica Miam — Mon frigo</span><span>Les recettes restent hébergées sur le blog original.</span></footer>
+  <script src="app.js"></script>
+</body>
+</html>
