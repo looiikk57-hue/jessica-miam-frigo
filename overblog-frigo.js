@@ -96,13 +96,13 @@
 
   function extraireNomIngredient(ligne) {
     let nom = String(ligne || "")
-      .replace(/[\\u{1F300}-\\u{1FAFF}\\u{2600}-\\u{27BF}]/gu, " ")
-      .replace(/\\([^)]*\\)/g, " ")
-      .replace(/^\\s*(?:[-•*]+\\s*)?\\d+(?:[.,/]\\d+)?\\s*(?:g|kg|mg|ml|cl|l|dl|c\\.?\\s*à\\.?\\s*s(?:oupe)?|c\\.?\\s*à\\.?\\s*c(?:afé)?|cuillères? à soupe|cuillères? à café|sachets?|pincées?|tranches?|gousses?)?\\s*/i, "")
-      .replace(/\\s*[:;,].*$/, "")
-      .replace(/\\s+(?:pour|afin de|selon goût|facultatif|optionnel).*$/i, "")
-      .replace(/^\\s*(?:de|du|des|d['’]|la|le|les|l['’])\\s*/i, "")
-      .replace(/\\s+/g, " ")
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, " ")
+      .replace(/\([^)]*\)/g, " ")
+      .replace(/^\s*(?:[-•*]+\s*)?\d+(?:[.,/]\d+)?\s*(?:g|kg|mg|ml|cl|l|dl|c\.?\s*à\.?\s*s(?:oupe)?|c\.?\s*à\.?\s*c(?:afé)?|cuillères? à soupe|cuillères? à café|sachets?|pincées?|tranches?|gousses?)?\s*/i, "")
+      .replace(/\s*[:;,].*$/, "")
+      .replace(/\s+(?:pour|afin de|selon goût|facultatif|optionnel).*$/i, "")
+      .replace(/^\s*(?:de|du|des|d['’]|la|le|les|l['’])\s*/i, "")
+      .replace(/\s+/g, " ")
       .trim();
     if (!nom || nom.length < 2 || nom.length > 48) return "";
     if (/^(eau|sel|poivre|facultatif|optionnel)$/i.test(nom)) return nom;
