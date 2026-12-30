@@ -172,10 +172,11 @@ def extract_recipe(url, session):
         title = structured_title
 
     if len(ingredients) < 2:
-        article = soup.find("article") or soup.find("main") or soup.body or soup
-        ingredients = extract_from_microdata(article)
+        # Overblog peut placer le contenu hors du premier <article>, parfois limité aux métadonnées.
+        # Chercher dans tout le document permet de retrouver le vrai bloc ingrédients.
+        ingredients = extract_from_microdata(soup)
         if len(ingredients) < 2:
-            ingredients = extract_from_heading(article)
+            ingredients = extract_from_heading(soup)
 
     ingredients = [x for x in ingredients if len(re.sub(r"\W", "", x)) >= 2]
     ingredients = list(dict.fromkeys(ingredients))
