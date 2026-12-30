@@ -5,6 +5,7 @@ import json
 import re
 import sys
 import time
+from urllib.parse import quote
 import xml.etree.ElementTree as ET
 from urllib.parse import urlparse
 
@@ -16,6 +17,8 @@ from bs4 import BeautifulSoup
 SITEMAP_URL = "https://jessica-miam.fr/sitemap1.xml"
 SITE_HOST = "jessica-miam.fr"
 OUTPUT = "recettes.json"
+JINA_PREFIX = "https://r.jina.ai/"
+USE_PROXY = False
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; JessicaMiamRecipeIndexer/2.0; +https://jessica-miam.fr)"}
 TIMEOUT = 30
 STOP_HEADINGS = re.compile(
@@ -51,16 +54,42 @@ def local_name(tag):
     return tag.rsplit("}", 1)[-1]
 
 
+def get_response(url, session):
+    """Essaie le blog directement, puis le proxy de lecture si le runner ne peut pas le joindre."""
+    global USE_PROXY
+    if USE_PROXY:
+        response = session.get(JINA_PREFIX + quote(url, safe=":/?=&%"), timeout=60)
+        response.raise_for_status()
+        return response, True
+    try:
+        response = session.get(url, timeout=TIMEOUT)
+        response.raise_for_status()
+        return response, False
+    except requests.RequestException as direct_error:
+        print("Accès direct impossible pour " + url + " ; essai du relais de lecture.", file=sys.stderr)
+        USE_PROXY = True
+        try:
+            response = session.get(JINA_PREFIX + quote(url, safe=":/?=&%"), timeout=60)
+            response.raise_for_status()
+            return response, True
+        except requests.RequestException as proxy_error:
+            raise RuntimeError("Blog et relais inaccessibles. Direct : " + str(direct_error) + " ; relais : " + str(proxy_error))
+
+
 def sitemap_urls(url, session, seen=None):
-    """Lit récursivement les index de sitemap sans supposer une extension .html."""
+    """Lit récursivement les sitemaps ; accepte aussi les URL extraites d'une réponse texte du relais."""
     if seen is None:
         seen = set()
     if url in seen:
         return []
     seen.add(url)
-    response = session.get(url, timeout=TIMEOUT)
-    response.raise_for_status()
-    root = ET.fromstring(response.content)
+    response, via_proxy = get_response(url, session)
+    try:
+        root = ET.fromstring(response.content)
+    except ET.ParseError:
+        # Le relais peut convertir le XML en texte : récupérer les URL du domaine.
+        found = re.findall(r"https?://(?:www\\.)?jessica-miam\\.fr[^\\s<>\"')]+", response.text, re.I)
+        return list(dict.fromkeys(x.rstrip(".,;") for x in found if not re.search(r"sitemap", x, re.I)))
     urls = []
     for node in root:
         kind = local_name(node.tag)
@@ -160,8 +189,9 @@ def extract_from_microdata(article):
 
 
 def extract_recipe(url, session):
-    response = session.get(url, timeout=TIMEOUT)
-    response.raise_for_status()
+    response, via_proxy = get_response(url, session)
+    if via_proxy:
+        return extract_recipe_text(url, response.text)
     if "text/html" not in response.headers.get("Content-Type", "text/html").lower():
         return None
 
@@ -191,6 +221,43 @@ def extract_recipe(url, session):
     }
 
 
+
+def extract_recipe_text(url, raw):
+    """Extrait titre et ingrédients d'une page convertie en texte/Markdown par le relais."""
+    lines = [clean_text(x.lstrip("#*-•> ").strip()) for x in raw.splitlines()]
+    lines = [x for x in lines if x]
+    title = ""
+    for line in raw.splitlines():
+        match = re.match(r"^#\\s+(.+)$", line.strip())
+        if match:
+            title = clean_text(match.group(1))
+            break
+    if not title:
+        title = next((x for x in lines if len(x) > 5 and len(x) < 120), "")
+    start = None
+    for i, line in enumerate(lines):
+        if INGREDIENT_HEADING.search(line):
+            start = i + 1
+            break
+    ingredients = []
+    if start is not None:
+        for line in lines[start:]:
+            if STOP_HEADINGS.search(line) and len(line) < 90:
+                break
+            if len(line) <= 180 and len(line) >= 2:
+                line = re.sub(r"^\\d+[.)]\\s*", "", line)
+                if line and line.lower() not in ("ingrédients", "ingredients"):
+                    ingredients.append(line)
+    ingredients = list(dict.fromkeys(ingredients))
+    if not title or len(ingredients) < 2:
+        return None
+    return {
+        "titre": title,
+        "url": url,
+        "ingredients": ingredients,
+        "texte_recherche": (title + " " + " ".join(ingredients)).lower(),
+    }
+
 def load_old_catalogue():
     try:
         with open(OUTPUT, encoding="utf-8") as f:
@@ -206,19 +273,19 @@ def main():
 
     try:
         urls = sitemap_urls(SITEMAP_URL, session)
-    except requests.RequestException as exc:
+    except (requests.RequestException, RuntimeError) as exc:
         print(
             f"Blog temporairement inaccessible ({exc}). "
             f"Catalogue existant conservé : {len(old)} recettes.",
             file=sys.stderr,
         )
-        return
+        raise RuntimeError("Mise à jour annulée : impossible de lire le blog. Le catalogue existant est conservé.")
     if not urls:
         print(
             f"Sitemap vide ou inaccessible. Catalogue existant conservé : {len(old)} recettes.",
             file=sys.stderr,
         )
-        return
+        raise RuntimeError("Mise à jour annulée : aucun article trouvé dans le sitemap. Le catalogue existant est conservé.")
 
     extracted = []
     failures = 0
@@ -227,7 +294,7 @@ def main():
             recipe = extract_recipe(url, session)
             if recipe:
                 extracted.append(recipe)
-        except requests.RequestException as exc:
+        except (requests.RequestException, RuntimeError) as exc:
             failures += 1
             print(f"Page ignorée ({url}): {exc}", file=sys.stderr)
         if index % 20 == 0:
