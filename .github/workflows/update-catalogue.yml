@@ -2,6 +2,10 @@ name: Actualiser le catalogue des recettes
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - "scripts/build_catalogue.py"
+      - ".github/workflows/update-catalogue.yml"
   schedule:
     - cron: "17 */6 * * *"
 
