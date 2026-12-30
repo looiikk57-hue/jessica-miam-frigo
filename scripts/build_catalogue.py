@@ -88,7 +88,7 @@ def sitemap_urls(url, session, seen=None):
         root = ET.fromstring(response.content)
     except ET.ParseError:
         # Le relais peut convertir le XML en texte : récupérer les URL du domaine.
-        found = re.findall(r"https?://(?:www\\.)?jessica-miam\\.fr[^\\s<>\"')]+", response.text, re.I)
+        found = re.findall(r'''https?://(?:www\.)?jessica-miam\.fr[^\s<>"')]+''', response.text, re.I)
         return list(dict.fromkeys(x.rstrip(".,;") for x in found if not re.search(r"sitemap", x, re.I)))
     urls = []
     for node in root:
@@ -228,7 +228,7 @@ def extract_recipe_text(url, raw):
     lines = [x for x in lines if x]
     title = ""
     for line in raw.splitlines():
-        match = re.match(r"^#\\s+(.+)$", line.strip())
+        match = re.match(r"^#\s+(.+)$", line.strip())
         if match:
             title = clean_text(match.group(1))
             break
@@ -245,7 +245,7 @@ def extract_recipe_text(url, raw):
             if STOP_HEADINGS.search(line) and len(line) < 90:
                 break
             if len(line) <= 180 and len(line) >= 2:
-                line = re.sub(r"^\\d+[.)]\\s*", "", line)
+                line = re.sub(r"^\d+[.)]\s*", "", line)
                 if line and line.lower() not in ("ingrédients", "ingredients"):
                     ingredients.append(line)
     ingredients = list(dict.fromkeys(ingredients))
