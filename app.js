@@ -82,7 +82,7 @@ function renderRecipes() {
 }
 $("ingredient-search").addEventListener("input",renderIngredients);
 $("clear-all").addEventListener("click",()=>{selected.clear();renderIngredients();renderStats();renderRecipes();});
-fetch("recettes.json").then(r=>{if(!r.ok)throw new Error("Impossible de charger recettes.json");return r.json();}).then(data=>{
+fetch("recettes.json?v=20261230-260", { cache: "no-store" }).then(r=>{if(!r.ok)throw new Error("Impossible de charger recettes.json");return r.json();}).then(data=>{
   recipes=data; catalogue=makeCatalogue(recipes); renderIngredients(); renderStats(); renderRecipes();
 }).catch(err=>{
   $("ingredient-groups").innerHTML=`<p class="muted">Erreur de chargement des recettes. Ouvre le projet avec un petit serveur local ou publie-le sur GitHub Pages.</p>`;
