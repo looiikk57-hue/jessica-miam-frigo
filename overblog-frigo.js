@@ -7,8 +7,8 @@
 
   // Le fichier est hébergé sur GitHub Pages, mais toute l'interface reste sur Overblog.
   const scriptUrl = document.currentScript && document.currentScript.src;
-  const catalogueUrl = new URL("recettes.json", scriptUrl || location.href).href;
-  const CACHE = "jm-frigo-recettes-v4";
+  const catalogueUrl = new URL("recettes.json?v=20261230-260", scriptUrl || location.href).href;
+  const CACHE = "jm-frigo-recettes-v5";
   const CACHE_DUREE = 6 * 60 * 60 * 1000;
   const RECETTES_PAR_PAGE = 5;
 
@@ -325,7 +325,7 @@
     }
 
     try {
-      const reponse = await fetch(catalogueUrl, { cache: "no-cache" });
+      const reponse = await fetch(catalogueUrl, { cache: "no-store" });
       if (!reponse.ok) throw new Error("Catalogue indisponible (" + reponse.status + ")");
       const donnees = await reponse.json();
       if (!validerCatalogue(donnees)) throw new Error("Le catalogue reçu est incomplet.");
