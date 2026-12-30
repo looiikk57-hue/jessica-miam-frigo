@@ -9,6 +9,8 @@ import xml.etree.ElementTree as ET
 from urllib.parse import urlparse
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 from bs4 import BeautifulSoup
 
 SITEMAP_URL = "https://jessica-miam.fr/sitemap1.xml"
@@ -25,18 +27,38 @@ STOP_HEADINGS = re.compile(
 INGREDIENT_HEADING = re.compile(r"ingr[eé]dients?|pour\s+(?:la\s+)?recette", re.I)
 
 
+def make_session():
+    session = requests.Session()
+    session.headers.update(HEADERS)
+    retry = Retry(
+        total=5,
+        connect=3,
+        read=3,
+        status=5,
+        backoff_factor=8,
+        respect_retry_after_header=True,
+        status_forcelist=(429, 500, 502, 503, 504),
+        allowed_methods=frozenset(["GET"]),
+        raise_on_status=False,
+    )
+    adapter = HTTPAdapter(max_retries=retry, pool_connections=10, pool_maxsize=10)
+    session.mount("https://", adapter)
+    session.mount("http://", adapter)
+    return session
+
+
 def local_name(tag):
     return tag.rsplit("}", 1)[-1]
 
 
-def sitemap_urls(url, seen=None):
+def sitemap_urls(url, session, seen=None):
     """Lit récursivement les index de sitemap sans supposer une extension .html."""
     if seen is None:
         seen = set()
     if url in seen:
         return []
     seen.add(url)
-    response = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
+    response = session.get(url, timeout=TIMEOUT)
     response.raise_for_status()
     root = ET.fromstring(response.content)
     urls = []
@@ -46,7 +68,7 @@ def sitemap_urls(url, seen=None):
         if not loc:
             continue
         if kind == "sitemap":
-            urls.extend(sitemap_urls(loc, seen))
+            urls.extend(sitemap_urls(loc, session, seen))
         elif kind == "url":
             parsed = urlparse(loc)
             if parsed.netloc.lower().removeprefix("www.") == SITE_HOST and parsed.scheme in ("http", "https"):
@@ -179,10 +201,9 @@ def load_old_catalogue():
 
 def main():
     old = load_old_catalogue()
-    session = requests.Session()
-    session.headers.update(HEADERS)
+    session = make_session()
 
-    urls = sitemap_urls(SITEMAP_URL)
+    urls = sitemap_urls(SITEMAP_URL, session)
     if not urls:
         raise RuntimeError("Le sitemap ne contient aucune URL du blog : catalogue existant conservé.")
 
@@ -198,7 +219,7 @@ def main():
             print(f"Page ignorée ({url}): {exc}", file=sys.stderr)
         if index % 20 == 0:
             print(f"{index}/{len(urls)} pages traitées — {len(extracted)} recettes reconnues")
-        time.sleep(0.12)
+        time.sleep(0.2)
 
     # Fusion par URL : une extraction incomplète ne fait jamais disparaître les anciennes recettes.
     merged = {}
