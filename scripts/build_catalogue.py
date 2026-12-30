@@ -204,9 +204,21 @@ def main():
     old = load_old_catalogue()
     session = make_session()
 
-    urls = sitemap_urls(SITEMAP_URL, session)
+    try:
+        urls = sitemap_urls(SITEMAP_URL, session)
+    except requests.RequestException as exc:
+        print(
+            f"Blog temporairement inaccessible ({exc}). "
+            f"Catalogue existant conservé : {len(old)} recettes.",
+            file=sys.stderr,
+        )
+        return
     if not urls:
-        raise RuntimeError("Le sitemap ne contient aucune URL du blog : catalogue existant conservé.")
+        print(
+            f"Sitemap vide ou inaccessible. Catalogue existant conservé : {len(old)} recettes.",
+            file=sys.stderr,
+        )
+        return
 
     extracted = []
     failures = 0
